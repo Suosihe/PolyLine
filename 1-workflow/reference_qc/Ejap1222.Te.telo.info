@@ -1,0 +1,33 @@
+# Telomere repeat monomer: AAACCCT
+# Both telomere found: 25
+# Only one telomere found: 3
+# No telomere found: 0
+# Chrid	chrlen	status	leftnum	leftdirection	rightnum	rightdirection
+A1_1	53856657	both	668	+	517	-
+A1_2	53471239	both	434	+	422	-
+A2_1	52818511	both	536	+	447	-
+A2_2	51304259	both	536	+	744	-
+A3_1	60975055	both	521	+	796	-
+A3_2	56893844	both	518	+	602	-
+A4_1	59166556	both	463	+	438	-
+A4_2	58767845	both	773	+	496	-
+A5_1	61730618	both	477	+	38	-
+A5_2	58966175	both	530	+	37	-
+A6_1	57939441	left	521	+	0	
+A6_2	55441366	both	811	+	703	-
+A7_1	62002818	both	472	+	624	-
+A7_2	54693038	both	502	+	698	-
+B1_1	56021042	left	788	+	0	
+B1_2	54791337	left	788	+	0	
+B2_1	47700435	both	740	+	520	-
+B2_2	45939228	both	633	+	675	-
+B3_1	54317958	both	511	+	613	-
+B3_2	52678287	both	395	+	108	-
+B4_1	59999908	both	546	+	561	-
+B4_2	59718875	both	598	+	641	-
+B5_1	63817426	both	648	+	836	-
+B5_2	62798494	both	385	+	836	-
+B6_1	60823716	both	723	+	603	-
+B6_2	57548996	both	494	+	615	-
+B7_1	57976618	both	568	+	485	-
+B7_2	56974189	both	568	+	301	-

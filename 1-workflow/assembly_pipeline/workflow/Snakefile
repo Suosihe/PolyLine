@@ -1,0 +1,208 @@
+import os
+import shlex
+from pathlib import Path
+
+
+shell.executable("/bin/bash")
+
+WORKFLOW_DIR = Path(workflow.basedir)
+PIPELINE_DIR = WORKFLOW_DIR.parent
+SCRIPT_DIR = PIPELINE_DIR / "scripts"
+
+WASABI_CONFIG = os.environ.get("WASABI_CONFIG", str(PIPELINE_DIR / "config" / "wasabi.yaml"))
+if not os.path.isabs(WASABI_CONFIG):
+    WASABI_CONFIG = str(PIPELINE_DIR / WASABI_CONFIG)
+
+SOFTWARE_CONFIG = os.environ.get("WASABI_SOFTWARE_CONFIG", str(PIPELINE_DIR / "config" / "software.yaml"))
+if not os.path.isabs(SOFTWARE_CONFIG):
+    SOFTWARE_CONFIG = str(PIPELINE_DIR / SOFTWARE_CONFIG)
+
+configfile: WASABI_CONFIG
+configfile: SOFTWARE_CONFIG
+
+PROJECT_ROOT = str(Path(config["project_root"]).expanduser().resolve())
+READS_DIR = str(Path(config["reads_dir"]).expanduser().resolve())
+SAMPLE = config["sample"]
+THREADS = int(config["threads"])
+PURGE_LEVEL = int(config["purge_level"])
+RESTRICTION_ENZYME = config["restriction_enzyme"]
+SELECTED_GFA_SUFFIX = config["selected_gfa_suffix"]
+
+READS = config["reads"]
+OUTPUTS = config["outputs"]
+TOOLS = config["tools"]
+OPTIONS = config.get("options", {})
+EXISTING_ASSEMBLY = dict(config.get("existing_assembly", {}))
+EXISTING_HIC = dict(config.get("existing_hic", {}))
+USE_EXISTING_ASSEMBLY = bool(EXISTING_ASSEMBLY.get("fasta"))
+USE_EXISTING_HIC = bool(EXISTING_HIC.get("merged_nodups"))
+if USE_EXISTING_ASSEMBLY:
+    EXISTING_ASSEMBLY["fasta"] = str(Path(EXISTING_ASSEMBLY["fasta"]).expanduser().resolve())
+if USE_EXISTING_HIC:
+    for key in ("restriction_sites", "merged_nodups", "juicer_hic", "three_dna_hic", "three_dna_assembly"):
+        EXISTING_HIC[key] = str(Path(EXISTING_HIC[key]).expanduser().resolve())
+    EXISTING_HIC["extra_files"] = [
+        str(Path(path).expanduser().resolve()) for path in EXISTING_HIC.get("extra_files", [])
+    ]
+
+WORK_DIR = os.path.join(PROJECT_ROOT, "work")
+RESULTS_DIR = os.path.join(PROJECT_ROOT, "results")
+LOGS_DIR = os.path.join(PROJECT_ROOT, "logs")
+REPORTS_DIR = os.path.join(PROJECT_ROOT, "reports")
+CHECKPOINTS_DIR = os.path.join(PROJECT_ROOT, "checkpoints")
+
+HIFIASM_WORK_DIR = os.path.join(WORK_DIR, "01_hifiasm")
+HIFIASM_RESULTS_DIR = os.path.join(RESULTS_DIR, "01_hifiasm")
+HIC_WORK_DIR = os.path.join(WORK_DIR, "02_hic_scaffold")
+HIC_RESULTS_DIR = os.path.join(RESULTS_DIR, "02_hic_scaffold")
+LONGREAD_DEPTH_WORK_DIR = os.path.join(WORK_DIR, "03_hcgs_depth")
+LONGREAD_DEPTH_RESULTS_DIR = os.path.join(RESULTS_DIR, "03_hcgs_depth")
+HCGS_RESULTS_DIR = os.path.join(RESULTS_DIR, "03_hcgs")
+
+HIFIASM_PREFIX = OUTPUTS["hifiasm_prefix"]
+JUICER_GENOME_ID = OUTPUTS["juicer_genome_id"]
+HIFIASM_PREFIX_PATH = os.path.join(HIFIASM_WORK_DIR, HIFIASM_PREFIX)
+SELECTED_GFA_BASENAME = "{}.{}".format(HIFIASM_PREFIX, SELECTED_GFA_SUFFIX)
+SELECTED_GFA = os.path.join(HIFIASM_WORK_DIR, SELECTED_GFA_BASENAME)
+SELECTED_FASTA_BASENAME = SELECTED_GFA_BASENAME.replace(".gfa", ".fasta")
+SELECTED_FASTA = os.path.join(HIFIASM_RESULTS_DIR, SELECTED_FASTA_BASENAME)
+SELECTED_FASTA_FAI = "{}.fai".format(SELECTED_FASTA)
+SELECTED_FASTA_BWA_INDEX_DONE = "{}.bwa_index.done".format(SELECTED_FASTA)
+SELECTED_CHROM_SIZES = os.path.join(HIFIASM_RESULTS_DIR, SELECTED_FASTA_BASENAME.replace(".fasta", ".chrom.sizes"))
+SELECTED_STATS = os.path.join(HIFIASM_RESULTS_DIR, SELECTED_FASTA_BASENAME.replace(".fasta", ".stats.tsv"))
+
+INPUT_VALIDATION_TSV = os.path.join(RESULTS_DIR, "input_validation.tsv")
+INPUT_VALIDATION_REPORT = os.path.join(REPORTS_DIR, "00_input_validation.md")
+HIFIASM_SUMMARY = os.path.join(REPORTS_DIR, "01_hifiasm_summary.md")
+HIC_SCAFFOLD_SUMMARY = os.path.join(REPORTS_DIR, "02_hic_scaffold_summary.md")
+
+JUICER_WORK_DIR = os.path.join(HIC_WORK_DIR, "juicer")
+JUICER_RESULTS_DIR = os.path.join(HIC_RESULTS_DIR, "juicer")
+JUICER_SITES = os.path.join(JUICER_RESULTS_DIR, "{}_{}_sites.txt".format(JUICER_GENOME_ID, RESTRICTION_ENZYME))
+JUICER_DONE = os.path.join(JUICER_WORK_DIR, "juicer.done")
+JUICER_MERGED_NODUPS = os.path.join(JUICER_RESULTS_DIR, "merged_nodups.txt")
+JUICER_HIC_MANIFEST = os.path.join(JUICER_RESULTS_DIR, "hic_files.tsv")
+
+THREEDNA_WORK_DIR = os.path.join(HIC_WORK_DIR, "3ddna")
+THREEDNA_RESULTS_DIR = os.path.join(HIC_RESULTS_DIR, "3ddna")
+THREEDNA_DONE = os.path.join(THREEDNA_WORK_DIR, "3ddna.done")
+THREEDNA_REVIEW_HIC = os.path.join(THREEDNA_RESULTS_DIR, "review.hic")
+THREEDNA_REVIEW_ASSEMBLY = os.path.join(THREEDNA_RESULTS_DIR, "review.assembly")
+THREEDNA_MANIFEST = os.path.join(THREEDNA_RESULTS_DIR, "3ddna_review_files.tsv")
+
+CHECKPOINT_TSV = os.path.join(CHECKPOINTS_DIR, "01_juicebox_review_required.tsv")
+CHECKPOINT_MD = os.path.join(REPORTS_DIR, "01_juicebox_review_required.md")
+REVIEWED_DIR = os.path.join(CHECKPOINTS_DIR, "reviewed_juicebox")
+
+HCGS_CONFIG = config.get("hcgs", {})
+HCGS_ENABLED = bool(HCGS_CONFIG.get("enabled", False))
+HCGS_SEQUENCE_LENGTHS = HCGS_CONFIG.get("sequence_lengths") or SELECTED_FASTA_FAI
+HCGS_BUSCO_FULL_TABLE = HCGS_CONFIG.get("busco_full_table", "")
+HCGS_CONTACTS = HCGS_CONFIG.get("contacts") or JUICER_MERGED_NODUPS
+HCGS_HOMOLOGY_CLUSTERS = HCGS_CONFIG.get("homology_clusters", "")
+HCGS_HOMOLOGY_CONTIGS = HCGS_CONFIG.get("homology_contigs", "")
+HCGS_WINDOW_SIZE = int(HCGS_CONFIG.get("window_size", 1000000))
+HCGS_MIN_CONTACTS = int(HCGS_CONFIG.get("min_contacts", 5))
+HCGS_TOP_N_EDGES = int(HCGS_CONFIG.get("top_n_edges_per_window", 5))
+HCGS_DEPTH_HIGH_RATIO = float(HCGS_CONFIG.get("depth_high_ratio", 1.5))
+HCGS_AMBIGUOUS_TOP2_RATIO = float(HCGS_CONFIG.get("ambiguous_top2_ratio", 2.0))
+HCGS_MAX_CONTACTS = HCGS_CONFIG.get("max_contacts")
+
+LONGREAD_DEPTH_CONFIG = config.get("longread_depth", {})
+LONGREAD_DEPTH_ENABLED = bool(LONGREAD_DEPTH_CONFIG.get("enabled", False))
+LONGREAD_DEPTH_THREADS = int(LONGREAD_DEPTH_CONFIG.get("threads", THREADS))
+LONGREAD_DEPTH_WINDOW_SIZE = int(LONGREAD_DEPTH_CONFIG.get("window_size", HCGS_WINDOW_SIZE))
+LONGREAD_DEPTH_MIN_ALIGNMENT_LENGTH = int(LONGREAD_DEPTH_CONFIG.get("min_alignment_length", 0))
+LONGREAD_DEPTH_READS = {
+    "hifi": LONGREAD_DEPTH_CONFIG.get("hifi_reads") or os.path.join(READS_DIR, READS["hifi"]),
+    "ont": LONGREAD_DEPTH_CONFIG.get("ont_reads") or os.path.join(READS_DIR, READS["ont_ul"]),
+} if LONGREAD_DEPTH_ENABLED else {}
+LONGREAD_DEPTH_PRESETS = {
+    "hifi": LONGREAD_DEPTH_CONFIG.get("hifi_preset", "map-hifi"),
+    "ont": LONGREAD_DEPTH_CONFIG.get("ont_preset", "map-ont"),
+}
+HIFI_WINDOW_DEPTH = os.path.join(LONGREAD_DEPTH_RESULTS_DIR, "hifi.window_depth.tsv")
+ONT_WINDOW_DEPTH = os.path.join(LONGREAD_DEPTH_RESULTS_DIR, "ont.window_depth.tsv")
+HCGS_HIFI_DEPTH = HCGS_CONFIG.get("hifi_depth", "") or (HIFI_WINDOW_DEPTH if LONGREAD_DEPTH_ENABLED else "")
+HCGS_ONT_DEPTH = HCGS_CONFIG.get("ont_depth", "") or (ONT_WINDOW_DEPTH if LONGREAD_DEPTH_ENABLED else "")
+HCGS_MAX_CONTACTS_ARG = "--max-contacts {}".format(HCGS_MAX_CONTACTS) if HCGS_MAX_CONTACTS else ""
+HCGS_HIFI_DEPTH_ARG = '--hifi-depth "{}"'.format(HCGS_HIFI_DEPTH) if HCGS_HIFI_DEPTH else ""
+HCGS_ONT_DEPTH_ARG = '--ont-depth "{}"'.format(HCGS_ONT_DEPTH) if HCGS_ONT_DEPTH else ""
+HCGS_HOMOLOGY_CLUSTERS_ARG = '--homology-clusters "{}"'.format(HCGS_HOMOLOGY_CLUSTERS) if HCGS_HOMOLOGY_CLUSTERS else ""
+HCGS_HOMOLOGY_CONTIGS_ARG = '--homology-contigs "{}"'.format(HCGS_HOMOLOGY_CONTIGS) if HCGS_HOMOLOGY_CONTIGS else ""
+HCGS_ANCHORS = os.path.join(HCGS_RESULTS_DIR, "01_busco_anchors.tsv")
+HCGS_CLUSTERS = os.path.join(HCGS_RESULTS_DIR, "02_hic_clusters.tsv")
+HCGS_MATRIX = os.path.join(HCGS_RESULTS_DIR, "03_window_signal_matrix.tsv")
+HCGS_CANDIDATE_BED = os.path.join(HCGS_RESULTS_DIR, "04_candidate_intervals.bed")
+HCGS_CANDIDATE_REPORT = os.path.join(HCGS_RESULTS_DIR, "05_candidate_intervals.report.tsv")
+HCGS_HOMOLOGY_CLUSTER_MATRIX = os.path.join(HCGS_RESULTS_DIR, "06_homology_cluster_signal_matrix.tsv")
+HCGS_HOMOLOGY_CLUSTER_CANDIDATES = os.path.join(HCGS_RESULTS_DIR, "07_homology_cluster_candidates.tsv")
+HCGS_HOMOLOGY_CONTIG_MATRIX = os.path.join(HCGS_RESULTS_DIR, "08_homology_contig_signal_matrix.tsv")
+
+needed_reads = {}
+needed_tools = {"awk", "python", "samtools"}
+if not USE_EXISTING_ASSEMBLY:
+    needed_reads.update(READS)
+    needed_tools.add("hifiasm")
+if not USE_EXISTING_HIC:
+    needed_reads.update({key: READS[key] for key in ("hic_r1", "hic_r2")})
+    needed_tools.update(("bwa", "generate_site_positions", "juicer", "run_3ddna"))
+if LONGREAD_DEPTH_ENABLED:
+    needed_reads.update(LONGREAD_DEPTH_READS)
+    needed_tools.add("minimap2")
+READ_ARGS = " ".join("--read " + shlex.quote(f"{key}={value}") for key, value in sorted(needed_reads.items()))
+TOOL_ARGS = " ".join("--tool " + shlex.quote(f"{key}={TOOLS[key]}") for key in sorted(needed_tools))
+
+CHECK_INPUTS_SCRIPT = str(SCRIPT_DIR / "check_inputs.py")
+GFA_TO_FASTA_SCRIPT = str(SCRIPT_DIR / "gfa_to_fasta.py")
+FASTA_STATS_SCRIPT = str(SCRIPT_DIR / "fasta_stats.py")
+CHECKPOINT_SCRIPT = str(SCRIPT_DIR / "write_juicebox_checkpoint.py")
+HCGS_SCRIPT = str(SCRIPT_DIR / "hcgs_segment.py")
+PAF_WINDOW_DEPTH_SCRIPT = str(SCRIPT_DIR / "paf_window_depth.py")
+
+ALL_TARGETS = [
+    INPUT_VALIDATION_REPORT,
+    HIFIASM_SUMMARY,
+    HIC_SCAFFOLD_SUMMARY,
+    CHECKPOINT_TSV,
+    CHECKPOINT_MD,
+]
+if HCGS_ENABLED:
+    ALL_TARGETS.extend([
+        HCGS_ANCHORS,
+        HCGS_CLUSTERS,
+        HCGS_MATRIX,
+        HCGS_CANDIDATE_BED,
+        HCGS_CANDIDATE_REPORT,
+        HCGS_HOMOLOGY_CLUSTER_MATRIX,
+        HCGS_HOMOLOGY_CLUSTER_CANDIDATES,
+        HCGS_HOMOLOGY_CONTIG_MATRIX,
+    ])
+if LONGREAD_DEPTH_ENABLED:
+    ALL_TARGETS.extend([
+        HIFI_WINDOW_DEPTH,
+        ONT_WINDOW_DEPTH,
+    ])
+
+rule all:
+    input:
+        ALL_TARGETS
+
+
+if USE_EXISTING_ASSEMBLY:
+    include: "rules/00_existing_assembly.smk"
+else:
+    include: "rules/01_hifiasm.smk"
+
+if USE_EXISTING_HIC:
+    include: "rules/02_existing_hic_scaffold.smk"
+else:
+    include: "rules/02_hic_scaffold.smk"
+
+if HCGS_ENABLED:
+    include: "rules/03_hcgs.smk"
+
+if LONGREAD_DEPTH_ENABLED:
+    include: "rules/04_longread_depth.smk"
+
+include: "rules/99_reports.smk"

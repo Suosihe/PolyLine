@@ -1,0 +1,21 @@
+{
+  "fasta": "Ejap0415.fasta",
+  "fasta_sha256": "11644711d42fd2ae478c1fa87be9033bb570405de3767d9b4c185aad163509bf",
+  "fai": "Ejap0415.fasta.fai",
+  "fai_sha256": "e923e4a478b72a3b2d6618df1dfceba765614bb84ffb2796662fd4b6244e01ec",
+  "candidate_bed": "Ejap0415.cent.bed",
+  "candidate_bed_sha256": "21df21417d10a35156cd9a29b13ab9cd649b97f2b11c42b0771061b0e77c9c44",
+  "pseudomolecules": 28,
+  "assembly_bp": 1589133931,
+  "pseudomolecule_n50_bp": 57548996,
+  "N_runs": 48,
+  "N_bp": 82707,
+  "pseudomolecules_with_N": 18,
+  "candidate_interval_bp": 146500000,
+  "N_runs_overlapping_candidate": 14,
+  "N_bp_inside_candidate": 28500,
+  "N_bp_outside_candidate": 54207,
+  "N_delimited_span_count": 76,
+  "N_delimited_span_n50_bp": 51304259,
+  "coordinate_convention": "BED zero-based half-open"
+}

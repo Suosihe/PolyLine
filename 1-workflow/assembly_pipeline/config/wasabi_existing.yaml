@@ -1,0 +1,55 @@
+project_root: run/stage1_existing
+reads_dir: data/reads
+sample: euulhl0_existing
+threads: 8
+purge_level: 0
+restriction_enzyme: MboI
+selected_gfa_suffix: hic.p_ctg.gfa
+
+reads:
+  hifi: hifi/sk.hifi.fq
+  ont_ul: ont/pass.ul.fq.gz
+  hic_r1: hic/SK-hic_R1.fastq.gz
+  hic_r2: hic/SK-hic_R2.fastq.gz
+
+outputs:
+  hifiasm_prefix: euulhl0
+  juicer_genome_id: ulhl0
+
+existing_assembly:
+  fasta: data/existing/initial_contigs.fa
+  source_label: archived initial contigs
+
+existing_hic:
+  restriction_sites: data/existing/MboI_sites.txt
+  merged_nodups: data/existing/merged_nodups.txt
+  juicer_hic: data/existing/inter_30.hic
+  three_dna_hic: data/existing/initial_review.hic
+  three_dna_assembly: data/existing/initial_review.assembly
+  extra_files: []
+
+hcgs:
+  enabled: false
+  sequence_lengths: ""
+  busco_full_table: ""
+  contacts: ""
+  hifi_depth: ""
+  ont_depth: ""
+  homology_clusters: ""
+  homology_contigs: ""
+  window_size: 1000000
+  min_contacts: 5
+  top_n_edges_per_window: 5
+  depth_high_ratio: 1.5
+  ambiguous_top2_ratio: 2.0
+  max_contacts: ""
+
+longread_depth:
+  enabled: false
+  threads: 40
+  window_size: 1000000
+  min_alignment_length: 0
+  hifi_reads: ""
+  ont_reads: ""
+  hifi_preset: map-hifi
+  ont_preset: map-ont

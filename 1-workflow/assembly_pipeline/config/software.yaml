@@ -1,0 +1,16 @@
+tools:
+  hifiasm: hifiasm
+  minimap2: minimap2
+  samtools: samtools
+  bwa: bwa
+  awk: awk
+  python: python3
+  generate_site_positions: generate_site_positions.py
+  juicer: juicer.sh
+  run_3ddna: run-asm-pipeline.sh
+
+options:
+  juicer_dir: ""
+  juicer_mode_arg: "--assembly"
+  juicer_extra_args: ""
+  three_dna_extra_args: ""
