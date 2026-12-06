@@ -1,0 +1,7 @@
+__pycache__/
+.snakemake/
+.venv/
+/run/
+/data/
+.DS_Store
+._*
