@@ -1,0 +1,5 @@
+chromosome	analysis	raw_windows	displayed_windows	median_ratio	min_ratio	windows_ge_0.99	covered_union_bp	covered_fraction	largest_internal_gap_bp	reported_input_reads	reported_selected_reads	largest_reported_block_sites	largest_block_share_of_accessible
+A2_1	historical	487	466	0.999265179100	0.913461538462	440	47882459	0.906546930	1674199	28	28	77780	37.2%
+A2_1	ignore_read_groups	477	466	0.999850667559	0.956521739130	450	47170740	0.893072128	1928915	266253	20929	88449	36.9%
+B2_1	historical	295	291	0.999150141643	0.977876106195	288	29313730	0.614538002	14154807	44	44	62194	61.2%
+B2_1	ignore_read_groups	295	291	0.999813571961	0.978632478632	290	29319790	0.614665044	14154807	192378	14124	74374	61.3%
